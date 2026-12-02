@@ -104,6 +104,9 @@ main:focus { outline: 0; }
 .joint { color: var(--steel-300); margin-bottom: clamp(20px, 2.4vw, 34px); }
 .joint b { font-weight: 500; color: var(--ink); background: var(--blue-bright); padding: 4px 8px; border-radius: 4px; letter-spacing: .08em; }
 .joint--ink { color: #3b4958; }
+.joint b[title] { cursor: help; }
+.joint-key { font-size: 13px; line-height: 1.5; color: var(--steel-300); max-width: 46ch; margin: -8px 0 clamp(20px, 2.4vw, 34px); }
+.joint-key b { font-weight: 500; color: var(--blue-bright); }
 .joint--ink b { background: var(--ink); color: var(--white); }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--spark); flex: none; display: inline-block; }
 .dot--live { background: #22c55e; margin-right: 6px; }

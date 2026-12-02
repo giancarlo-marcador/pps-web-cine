@@ -377,7 +377,7 @@
       var rows = D.projects.filter(function (p) { return match(p, state.f); }).sort(function (a, b) { return b.pd - a.pd; });
       var total = rows.reduce(function (a, p) { return a + p.pd; }, 0), shownRows = state.all ? rows : rows.slice(0, TOP);
       list.innerHTML = shownRows.map(function (p, i) {
-        return '<li class="row" style="animation-delay:' + Math.min(i, 10) * 40 + 'ms"><span class="row__c">' + esc(p.c) + (p.x ? '<span class="tag">Exportación</span>' : "") + '</span><span class="row__p">' + esc(p.p) + '</span><span class="row__l">' + esc(p.l) + " · " + esc(p.y) + '</span><span class="row__pd">' + nf.format(p.pd) + '<small>PD</small></span><span class="bar"><i data-w="' + Math.max(0.02, p.pd / maxPD).toFixed(3) + '"></i></span></li>';
+        return '<li class="row" style="animation-delay:' + Math.min(i, 10) * 40 + 'ms"><span class="row__c">' + esc(p.c) + (p.x ? '<span class="tag">Exportación</span>' : "") + '</span><span class="row__p">' + esc(p.p) + '</span><span class="row__l">' + esc(p.l) + " · " + esc(p.y) + '</span><span class="row__pd">' + (p.pd ? nf.format(p.pd) + '<small>PD</small>' : "") + '</span><span class="bar"><i data-w="' + (p.pd ? Math.max(0.02, p.pd / maxPD) : 0).toFixed(3) + '"></i></span></li>';
       }).join("");
       countEl.textContent = rows.length + " proyectos · " + nf.format(total) + " PD";
       more.hidden = rows.length <= TOP;
