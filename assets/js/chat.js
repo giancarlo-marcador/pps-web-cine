@@ -6,6 +6,8 @@
 (function () {
   "use strict";
   var C = window.PPS_CONFIG;
+  var T = window.PPS_T || function (s) { return s; };
+  var X = window.PPS_LANG === "en" ? window.PPS_CHAT_EN : null; // contenido en inglés (i18n.js)
   var $ = function (s) { return document.querySelector(s); };
   var norm = function (s) { return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9ñ\s/&.-]/g, " "); };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
@@ -42,7 +44,7 @@
     { id: "despacho", k: ["despacho", "transporte", "envio", "envian", "logistica", "entrega", "entregan", "embalaje", "flete", "camion", "obra", "exportacion", "exportan", "chile", "colombia", "internacional", "extranjero", "paises"],
       a: "Nos encargamos del <b>rotulado, embalaje, carga y transporte</b> hasta su obra, a nivel local e internacional. Ya hemos exportado a <b>Chile</b> (Proyecto Spence SGO, 150,000 PD) y <b>Colombia</b> (Buriticá y ODL)." },
     { id: "experiencia", k: ["experiencia", "proyectos", "clientes", "referencias", "trabajado", "anos", "trayectoria", "portafolio", "casos", "talara", "quellaveco", "antamina", "toquepala", "pampilla", "quienes"],
-      a: "Tenemos <b>9 años de experiencia</b> y más de <b>1.8 millones de pulgadas diametrales</b> procesadas. Algunos proyectos:\n• Modernización de la Refinería de Talara: 588,000 PD\n• Spence SGO (Chile): 150,000 PD\n• Refinería La Pampilla: 117,000 PD\n• Quellaveco: 108,000 PD\n• Mina Toquepala: 100,544 PD\n\nLa lista completa está en la sección <a href=\"#experiencia\">Experiencia</a>." },
+      a: "Tenemos <b>9 años de experiencia</b> y más de <b>1.8 millones de pulgadas diametrales</b> procesadas. Algunos proyectos:\n• Modernización de la Refinería de Talara: 588,000 PD\n• Spence SGO (Chile): 150,000 PD\n• Refinería La Pampilla: 117,000 PD\n• Quellaveco: 108,000 PD\n• Mina Toquepala: 100,544 PD\n\nLa lista completa está en la sección <a href=\"#proyectos\">Proyectos</a>." },
     { id: "sectores", p: -1, k: ["sector", "sectores", "mineria", "minera", "oil", "gas", "energia", "refineria", "infraestructura", "industria", "gobierno", "estado", "publico", "sedapal", "petroleo"],
       a: "Atendemos <b>minería, oil &amp; gas, refinería, energía e infraestructura</b>. Hemos fabricado para proyectos de Antamina, Las Bambas, Quellaveco, Petroperú, Repsol, Lima Airport Partners y plantas desaladoras, entre otros." },
     { id: "precio", p: 3, k: ["precio", "precios", "costo", "costos", "cuesta", "cotizacion", "cotizar", "tarifa", "presupuesto", "cuanto vale", "propuesta"],
@@ -59,17 +61,19 @@
   var BOOK_WORDS = ["agendar", "agenda", "agendo", "agendemos", "reunion", "cita", "reunirme", "reunirnos", "llamada", "videollamada", "meeting", "coordinar", "reservar"];
   var GREET = ["hola", "buenas", "buenos", "hello", "hi", "saludos"];
   var THANKS = ["gracias", "perfecto", "genial", "excelente", "ok", "listo"];
+  if (X) { KB = X.kb; BOOK_WORDS = BOOK_WORDS.concat(X.book); GREET = GREET.concat(X.greet); THANKS = THANKS.concat(X.thanks); }
+  var BOOK = T("Agendar reunión");
 
   var fab = $("#chat-fab"), box = $("#chat"), log = $("#chat-log"), chips = $("#chat-chips"), form = $("#chat-form"), input = $("#chat-input");
   var started = false, busy = false, history = [], flow = null, misses = 0;
-  var BASE_CHIPS = ["¿Qué fabrican?", "Materiales y diámetros", "Capacidad de planta", "Ensayos y calidad", "Experiencia"];
+  var BASE_CHIPS = X ? X.chips : ["¿Qué fabrican?", "Materiales y diámetros", "Capacidad de planta", "Ensayos y calidad", "Experiencia"];
 
   function open() {
     box.classList.add("is-open"); box.setAttribute("aria-hidden", "false");
     fab.classList.add("is-off"); fab.setAttribute("aria-expanded", "true");
     if (!started) {
       started = true;
-      bot("Hola, soy el asistente automático de PPS. Puedo responder sobre lo que fabricamos, materiales, capacidad, calidad y experiencia, o agendarle una reunión con un representante de ventas.\n\n¿En qué le ayudo?");
+      bot(T("Hola, soy el asistente automático de PPS. Puedo responder sobre lo que fabricamos, materiales, capacidad, calidad y experiencia, o agendarle una reunión con un representante de ventas.\n\n¿En qué le ayudo?"));
       setChips(BASE_CHIPS, true);
     }
     if (window.matchMedia("(min-width: 821px)").matches) setTimeout(function () { input.focus(); }, 350);
@@ -91,10 +95,10 @@
   function user(text) { history.push({ role: "user", content: text }); return add("msg--user", esc(text)); }
   function setChips(list, withBook) {
     chips.innerHTML = "";
-    if (withBook) list = ["Agendar reunión"].concat(list);
+    if (withBook) list = [BOOK].concat(list);
     list.forEach(function (t) {
       var b = document.createElement("button"); b.type = "button"; b.textContent = t;
-      if (t === "Agendar reunión") b.className = "is-primary";
+      if (t === BOOK) b.className = "is-primary";
       b.addEventListener("click", function () { send(t); });
       chips.appendChild(b);
     });
@@ -122,42 +126,42 @@
       }
       return top.e;
     }
-    if (has(GREET, tokens)) return { a: "Hola. Cuénteme qué necesita fabricar o qué quiere saber de PPS." };
-    if (has(THANKS, tokens)) return { a: "Con gusto. Si necesita algo más, aquí estoy." };
+    if (has(GREET, tokens)) return { a: T("Hola. Cuénteme qué necesita fabricar o qué quiere saber de PPS.") };
+    if (has(THANKS, tokens)) return { a: T("Con gusto. Si necesita algo más, aquí estoy.") };
     return null;
   }
 
   /* ---------- Flujo de agenda ---------- */
   var STEPS = [
-    { f: "nombre", q: "Con gusto. ¿Cuál es su nombre y apellido?", ok: function (v) { return v.length >= 3; }, bad: "¿Me indica su nombre y apellido?" },
-    { f: "empresa", q: function (d) { return "Gracias, " + esc(d.nombre.split(" ")[0]) + ". ¿De qué empresa o entidad nos escribe?"; }, ok: function (v) { return v.length >= 2; }, bad: "¿Cuál es el nombre de su empresa?" },
-    { f: "pais", q: "¿Desde qué país?", chips: ["Perú", "Chile", "Colombia", "Otro"], ok: function (v) { return v.length >= 2; } },
-    { f: "correo", q: "¿A qué correo le enviamos la confirmación?", ok: function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); }, bad: "Ese correo parece incompleto. ¿Me lo escribe de nuevo?" },
-    { f: "modalidad", q: "¿Prefiere videollamada o visitar la planta en Punta Negra?", chips: ["Videollamada", "Visita a planta"], ok: function (v) { return v.length >= 2; } },
-    { f: "dia", q: "¿Qué día le acomoda?", chips: function () { return window.PPS_SLOTS.days.slice(0, 6); }, ok: function (v) { return v.length >= 2; } },
-    { f: "hora", q: "¿A qué hora? (hora de Lima)", chips: function () { return window.PPS_SLOTS.hours; }, ok: function (v) { return /\d/.test(v); }, bad: "Indíqueme una hora, por ejemplo 10:00." },
-    { f: "detalle", q: "Por último, ¿qué necesita fabricar? Una línea basta; si prefiere contarlo en la reunión, escriba «omitir».", chips: ["Omitir"], ok: function () { return true; } }
+    { f: "nombre", q: T("Con gusto. ¿Cuál es su nombre y apellido?"), ok: function (v) { return v.length >= 3; }, bad: T("¿Me indica su nombre y apellido?") },
+    { f: "empresa", q: function (d) { return T("Gracias, ") + esc(d.nombre.split(" ")[0]) + T(". ¿De qué empresa o entidad nos escribe?"); }, ok: function (v) { return v.length >= 2; }, bad: T("¿Cuál es el nombre de su empresa?") },
+    { f: "pais", q: T("¿Desde qué país?"), chips: ["Perú", "Chile", "Colombia", "Otro"].map(T), ok: function (v) { return v.length >= 2; } },
+    { f: "correo", q: T("¿A qué correo le enviamos la confirmación?"), ok: function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); }, bad: T("Ese correo parece incompleto. ¿Me lo escribe de nuevo?") },
+    { f: "modalidad", q: T("¿Prefiere videollamada o visitar la planta en Punta Negra?"), chips: ["Videollamada", "Visita a planta"].map(T), ok: function (v) { return v.length >= 2; } },
+    { f: "dia", q: T("¿Qué día le acomoda?"), chips: function () { return window.PPS_SLOTS.days.slice(0, 6); }, ok: function (v) { return v.length >= 2; } },
+    { f: "hora", q: T("¿A qué hora? (hora de Lima)"), chips: function () { return window.PPS_SLOTS.hours; }, ok: function (v) { return /\d/.test(v); }, bad: T("Indíqueme una hora, por ejemplo 10:00.") },
+    { f: "detalle", q: T("Por último, ¿qué necesita fabricar? Una línea basta; si prefiere contarlo en la reunión, escriba «omitir»."), chips: [T("Omitir")], ok: function () { return true; } }
   ];
   function startFlow() { flow = { i: 0, d: {} }; ask(); }
   function ask() {
     var st = STEPS[flow.i];
     bot(typeof st.q === "function" ? st.q(flow.d) : st.q);
     var c = typeof st.chips === "function" ? st.chips() : (st.chips || []);
-    setChips(c.concat(["Cancelar"]));
+    setChips(c.concat([T("Cancelar")]));
   }
   function flowInput(text) {
-    if (/^cancelar$/i.test(text.trim())) { flow = null; typing(function () { bot("Listo, cancelé la solicitud. ¿Le ayudo con algo más?"); setChips(BASE_CHIPS, true); }); return; }
+    if (/^(cancelar|cancel)$/i.test(text.trim())) { flow = null; typing(function () { bot(T("Listo, cancelé la solicitud. ¿Le ayudo con algo más?")); setChips(BASE_CHIPS, true); }); return; }
     var st = STEPS[flow.i], v = text.trim();
-    if (!st.ok(v)) { typing(function () { bot(st.bad || "¿Me lo indica de nuevo?"); }, 350); return; }
-    flow.d[st.f] = (st.f === "detalle" && /^omitir$/i.test(v)) ? "" : v;
+    if (!st.ok(v)) { typing(function () { bot(st.bad || T("¿Me lo indica de nuevo?")); }, 350); return; }
+    flow.d[st.f] = (st.f === "detalle" && /^(omitir|skip)$/i.test(v)) ? "" : v;
     flow.i++;
     if (flow.i < STEPS.length) { typing(ask, 380); return; }
     var d = flow.d; flow = null;
     typing(function () {
       var r = window.PPS_buildRequest(d);
-      var m = bot("Su solicitud quedó así:\n\n<b>" + esc(d.nombre) + "</b> · " + esc(d.empresa) + " (" + esc(d.pais) + ")\n" + esc(d.modalidad) + " · " + esc(d.dia) + ", " + esc(d.hora) + " hora de Lima\n\nEnvíela con un toque y el equipo comercial le confirmará la reunión en " + esc(d.correo) + ".");
+      var m = bot(T("Su solicitud quedó así:\n\n<b>") + esc(d.nombre) + "</b> · " + esc(d.empresa) + " (" + esc(d.pais) + ")\n" + esc(d.modalidad) + " · " + esc(d.dia) + ", " + esc(d.hora) + T(" hora de Lima\n\nEnvíela con un toque y el equipo comercial le confirmará la reunión en ") + esc(d.correo) + ".");
       var a = document.createElement("div"); a.className = "msg__actions";
-      a.innerHTML = '<a href="' + esc(r.mail) + '">Enviar por correo</a>' + (r.wa ? '<a href="' + esc(r.wa) + '" target="_blank" rel="noopener">Enviar por WhatsApp</a>' : "");
+      a.innerHTML = '<a href="' + esc(r.mail) + '">' + T("Enviar por correo") + '</a>' + (r.wa ? '<a href="' + esc(r.wa) + '" target="_blank" rel="noopener">' + T("Enviar por WhatsApp") + '</a>' : "");
       m.appendChild(a); log.scrollTop = log.scrollHeight;
       setChips(BASE_CHIPS);
     }, 700);
@@ -180,13 +184,13 @@
     if (e) {
       misses = 0; bot(e.a);
       setChips(BASE_CHIPS, true);
-      if (e.offer) setChips(["Agendar reunión"].concat(BASE_CHIPS.slice(0, 3)));
+      if (e.offer) setChips([BOOK].concat(BASE_CHIPS.slice(0, 3)));
       return;
     }
     misses++;
     bot(misses > 1
-      ? "Prefiero no darle un dato equivocado. Lo más útil es que lo vea directamente con un representante comercial: ¿le agendo una reunión?"
-      : "Ese dato no lo tengo a la mano. Puedo contarle sobre fabricación, materiales, capacidad, calidad o experiencia, o agendarle una reunión con ventas para verlo en detalle.");
+      ? T("Prefiero no darle un dato equivocado. Lo más útil es que lo vea directamente con un representante comercial: ¿le agendo una reunión?")
+      : T("Ese dato no lo tengo a la mano. Puedo contarle sobre fabricación, materiales, capacidad, calidad o experiencia, o agendarle una reunión con ventas para verlo en detalle."));
     setChips(BASE_CHIPS, true);
   }
   function askBackend(text) {

@@ -5,6 +5,7 @@
 (function () {
   "use strict";
   var D = window.PPS_DATA, C = window.PPS_CONFIG;
+  var T = window.PPS_T || function (s) { return s; }, EN = window.PPS_LANG === "en";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var nf = new Intl.NumberFormat("en-US");
@@ -37,7 +38,7 @@
     menu.classList.toggle("is-open", open);
     menu.setAttribute("aria-hidden", String(!open));
     burger.setAttribute("aria-expanded", String(open));
-    burger.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
+    burger.setAttribute("aria-label", open ? T("Cerrar menú") : T("Abrir menú"));
   }
   burger.addEventListener("click", function () { setMenu(!menu.classList.contains("is-open")); });
   $$("a", menu).forEach(function (a) { a.addEventListener("click", function () { setMenu(false); }); });
@@ -49,7 +50,7 @@
     var mk = function (list) { var r = list.map(function (c) { return "<span>" + esc(c) + "</span>"; }).join(""); return r + r + r + r; };
     $("#marquee-a").innerHTML = mk(D.clients.slice(0, half));
     $("#marquee-b").innerHTML = mk(D.clients.slice(half));
-    $("#clients-sr").textContent = "Clientes: " + D.clients.join(", ") + ".";
+    $("#clients-sr").textContent = T("Clientes: ") + D.clients.join(", ") + ".";
   })();
 
   /* ---------- Proceso: paneles ---------- */
@@ -337,8 +338,8 @@
     }
     function finish() {
       done = true; holding = false; hp = 1; paint(); box.classList.add("is-done");
-      $("span", btn).textContent = "Presión de prueba alcanzada";
-      note.textContent = "5,000 PSI: la presión máxima de prueba en nuestra planta.";
+      $("span", btn).textContent = T("Presión de prueba alcanzada");
+      note.textContent = T("5,000 PSI: la presión máxima de prueba en nuestra planta.");
       specs.forEach(function (sp, k) { setTimeout(function () { sp.classList.add("is-lit"); }, RM.matches ? 0 : 140 * k); });
     }
     function loop(now) {
@@ -363,7 +364,7 @@
     var list = $("#ledger"), filters = $("#filters"), more = $("#ledger-more"), countEl = $("#ledger-count");
     var state = { f: "all", all: false }, TOP = 8;
     var maxPD = Math.max.apply(null, D.projects.map(function (p) { return p.pd; }));
-    var defs = [["all", "Todos"]].concat(Object.keys(D.sectors).map(function (k) { return [k, D.sectors[k]]; })).concat([["x", "Exportación"]]);
+    var defs = [["all", T("Todos")]].concat(Object.keys(D.sectors).map(function (k) { return [k, D.sectors[k]]; })).concat([["x", T("Exportación")]]);
     var match = function (p, f) { return f === "all" || (f === "x" ? !!p.x : p.s === f); };
     defs.forEach(function (d) {
       var n = D.projects.filter(function (p) { return match(p, d[0]); }).length; if (!n) return;
@@ -377,11 +378,11 @@
       var rows = D.projects.filter(function (p) { return match(p, state.f); }).sort(function (a, b) { return b.pd - a.pd; });
       var total = rows.reduce(function (a, p) { return a + p.pd; }, 0), shownRows = state.all ? rows : rows.slice(0, TOP);
       list.innerHTML = shownRows.map(function (p, i) {
-        return '<li class="row" style="animation-delay:' + Math.min(i, 10) * 40 + 'ms"><span class="row__c">' + esc(p.c) + (p.x ? '<span class="tag">Exportación</span>' : "") + '</span><span class="row__p">' + esc(p.p) + '</span><span class="row__l">' + esc(p.l) + " · " + esc(p.y) + '</span><span class="row__pd">' + (p.pd ? nf.format(p.pd) + '<small>PD</small>' : "") + '</span><span class="bar"><i data-w="' + (p.pd ? Math.max(0.02, p.pd / maxPD) : 0).toFixed(3) + '"></i></span></li>';
+        return '<li class="row" style="animation-delay:' + Math.min(i, 10) * 40 + 'ms"><span class="row__c">' + esc(p.c) + (p.x ? '<span class="tag">' + T("Exportación") + '</span>' : "") + '</span><span class="row__p">' + esc(p.p) + '</span><span class="row__l">' + esc(p.l) + " · " + esc(p.y) + '</span><span class="row__pd">' + (p.pd ? nf.format(p.pd) + '<small>' + T("PD") + '</small>' : "") + '</span><span class="bar"><i data-w="' + (p.pd ? Math.max(0.02, p.pd / maxPD) : 0).toFixed(3) + '"></i></span></li>';
       }).join("");
-      countEl.textContent = rows.length + " proyectos · " + nf.format(total) + " PD";
+      countEl.textContent = rows.length + T(" proyectos · ") + nf.format(total) + " " + T("PD");
       more.hidden = rows.length <= TOP;
-      more.textContent = state.all ? "Ver menos" : "Ver los " + rows.length + " proyectos";
+      more.textContent = state.all ? T("Ver menos") : T("Ver los ") + rows.length + T(" proyectos");
       requestAnimationFrame(function () { requestAnimationFrame(function () { $$(".bar i", list).forEach(function (b) { b.style.setProperty("--w", b.dataset.w); }); }); });
     }
     render();
@@ -390,7 +391,8 @@
   $("#faq-chat").addEventListener("click", function () { if (window.PPS_openChat) window.PPS_openChat(); else $("#chat-fab").click(); });
 
   /* ---------- Agenda ---------- */
-  var DOW = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"], MON = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  var DOW = EN ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+  var MON = EN ? ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] : ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
   function businessDays(n) {
     var out = [], d = new Date(); d.setHours(12, 0, 0, 0);
     while (out.length < n) {
@@ -411,18 +413,18 @@
   // Arma el texto de la solicitud y el enlace de correo. Lo usan el formulario y el chat.
   window.PPS_buildRequest = function (d) {
     var lines = [
-      "Solicitud de reunión · PPS", "",
-      "Nombre:    " + d.nombre,
-      "Empresa:   " + d.empresa,
-      "País:      " + (d.pais || "-"),
-      "Sector:    " + (d.sector || "-"),
-      "Correo:    " + d.correo,
-      "Teléfono:  " + (d.telefono || "-"),
-      "Modalidad: " + (d.modalidad || "Videollamada") + " (30 minutos)",
-      "Fecha:     " + d.dia + ", " + d.hora + " (hora de Lima)"
+      T("Solicitud de reunión · PPS"), "",
+      T("Nombre:    ") + d.nombre,
+      T("Empresa:   ") + d.empresa,
+      T("País:      ") + (d.pais || "-"),
+      T("Sector:    ") + (d.sector || "-"),
+      T("Correo:    ") + d.correo,
+      T("Teléfono:  ") + (d.telefono || "-"),
+      T("Modalidad: ") + (d.modalidad || T("Videollamada")) + T(" (30 minutos)"),
+      T("Fecha:     ") + d.dia + ", " + d.hora + T(" (hora de Lima)")
     ];
-    if (d.detalle) lines.push("", "Requerimiento:", d.detalle);
-    var text = lines.join("\n"), subject = "Solicitud de reunión · " + d.empresa + " · " + d.dia + " " + d.hora;
+    if (d.detalle) lines.push("", T("Requerimiento:"), d.detalle);
+    var text = lines.join("\n"), subject = T("Solicitud de reunión · ") + d.empresa + " · " + d.dia + " " + d.hora;
     if (C.leadWebhook) { try { fetch(C.leadWebhook, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d), keepalive: true }).catch(function () {}); } catch (e) {} }
     return {
       text: text,
@@ -443,7 +445,7 @@
     });
     if (bad.length) {
       err.hidden = false;
-      err.textContent = bad.indexOf("correo") > -1 && d.correo ? "Revise el correo: parece incompleto." : "Complete nombre, empresa y correo para poder confirmarle la reunión.";
+      err.textContent = bad.indexOf("correo") > -1 && d.correo ? T("Revise el correo: parece incompleto.") : T("Complete nombre, empresa y correo para poder confirmarle la reunión.");
       form.elements[bad[0]].focus(); return;
     }
     err.hidden = true;
@@ -485,7 +487,7 @@
   document.querySelectorAll("[data-inv]").forEach(function (a) {
     a.addEventListener("click", function () {
       var t = document.querySelector('#booking textarea[name="detalle"]');
-      if (t && !t.value) t.value = "Quiero información para participar como inversionista en sus proyectos.";
+      if (t && !t.value) t.value = (window.PPS_T || function (s) { return s; })("Quiero información para participar como inversionista en sus proyectos.");
     });
   });
 })();
